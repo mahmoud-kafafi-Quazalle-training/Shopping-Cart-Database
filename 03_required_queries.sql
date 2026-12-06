@@ -40,6 +40,15 @@ INNER JOIN Products
     ON CartItems.ProductId = Products.Id
 WHERE CartItems.CartId = 1;
 
+-- 7. Find customers who have never created an order.
+SELECT Customers.Id, Customers.FullName
+FROM Customers
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Orders
+    WHERE Orders.CustomerId = Customers.Id
+);
+
 -- 8. Display all orders with customer names and order details.
 SELECT
     Orders.Id AS OrderId,
@@ -135,11 +144,40 @@ WHERE Id = 5 AND Status = 'Abandoned';
 
 ROLLBACK;
 
+-- 19. Find the customer with the highest total spending.
+SELECT
+    Customers.Id,
+    Customers.FullName,
+    SUM(Orders.TotalAmount) AS TotalSpent
+FROM Customers
+INNER JOIN Orders
+    ON Customers.Id = Orders.CustomerId
+WHERE Orders.Status = 'Paid'
+GROUP BY Customers.Id, Customers.FullName
+HAVING SUM(Orders.TotalAmount) = (
+    SELECT MAX(CustomerTotal)
+    FROM (
+        SELECT SUM(TotalAmount) AS CustomerTotal
+        FROM Orders
+        WHERE Status = 'Paid'
+        GROUP BY CustomerId
+    ) AS CustomerSpending
+);
+
 -- 20. Find the top 3 most expensive products.
 SELECT *
 FROM Products
 ORDER BY Price DESC, Id ASC
 LIMIT 3;
+
+-- 21. Find products that have never been added to any shopping cart.
+SELECT Products.Id, Products.Name
+FROM Products
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM CartItems
+    WHERE CartItems.ProductId = Products.Id
+);
 
 -- 22. Find the average order value.
 SELECT AVG(TotalAmount) AS AverageOrderValue
