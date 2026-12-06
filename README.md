@@ -66,3 +66,7 @@ Stock validation, active-cart selection and checkout transactions will be implem
 ## Sample data and basic queries
 
 On a fresh schema, run `02_insert_data.sql` once to load 5 customers, 10 products, 5 carts, 10 cart items, 4 orders, and 8 order items. Then open and run `03_required_queries.sql`. Run the write examples (14 through 18) together with their surrounding transaction and rollback. MySQL may still advance an auto-increment counter during a rolled-back insert.
+
+## Joins and aggregations
+
+Cart counts sum quantities, and cart totals use current product prices. Empty carts count as zero. Customer spending, purchase frequency, and revenue use paid orders. Spending shows zero for customers without paid orders. Order counts and average order value include every order status.

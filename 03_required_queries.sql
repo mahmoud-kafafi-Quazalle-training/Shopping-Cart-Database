@@ -20,6 +20,95 @@ SELECT *
 FROM Customers
 ORDER BY CreatedAt ASC, Id ASC;
 
+-- 5. Display each customer's name and their active shopping cart.
+SELECT
+    Customers.FullName,
+    Carts.Id AS CartId,
+    Carts.Status
+FROM Customers
+LEFT JOIN Carts
+    ON Customers.Id = Carts.CustomerId
+    AND Carts.Status = 'Active';
+
+-- 6. Display all products inside a specific shopping cart.
+SELECT
+    Products.Name,
+    Products.Price,
+    CartItems.Quantity
+FROM CartItems
+INNER JOIN Products
+    ON CartItems.ProductId = Products.Id
+WHERE CartItems.CartId = 1;
+
+-- 8. Display all orders with customer names and order details.
+SELECT
+    Orders.Id AS OrderId,
+    Customers.FullName,
+    Orders.OrderDate,
+    Orders.TotalAmount,
+    Orders.Status
+FROM Orders
+INNER JOIN Customers
+    ON Orders.CustomerId = Customers.Id;
+
+-- 9. Calculate the total number of products in each cart.
+SELECT
+    Carts.Id AS CartId,
+    COALESCE(SUM(CartItems.Quantity), 0) AS TotalProducts
+FROM Carts
+LEFT JOIN CartItems
+    ON Carts.Id = CartItems.CartId
+GROUP BY Carts.Id;
+
+-- 10. Calculate the total price of each shopping cart.
+SELECT
+    Carts.Id AS CartId,
+    COALESCE(SUM(Products.Price * CartItems.Quantity), 0)
+        AS TotalPrice
+FROM Carts
+LEFT JOIN CartItems
+    ON Carts.Id = CartItems.CartId
+LEFT JOIN Products
+    ON CartItems.ProductId = Products.Id
+GROUP BY Carts.Id;
+
+-- 11. Find the most frequently purchased products.
+SELECT
+    Products.Id,
+    Products.Name,
+    SUM(OrderItems.Quantity) AS TotalPurchased
+FROM OrderItems
+INNER JOIN Products
+    ON OrderItems.ProductId = Products.Id
+INNER JOIN Orders
+    ON OrderItems.OrderId = Orders.Id
+WHERE Orders.Status = 'Paid'
+GROUP BY Products.Id, Products.Name
+ORDER BY TotalPurchased DESC, Products.Id ASC;
+
+-- 12. Calculate the total paid amount for each customer.
+SELECT
+    Customers.Id,
+    Customers.FullName,
+    COALESCE(SUM(Orders.TotalAmount), 0.00) AS TotalSpent
+FROM Customers
+LEFT JOIN Orders
+    ON Orders.CustomerId = Customers.Id
+    AND Orders.Status = 'Paid'
+GROUP BY Customers.Id, Customers.FullName
+ORDER BY Customers.Id;
+
+-- 13. Find customers who have more than one order.
+SELECT
+    Customers.Id,
+    Customers.FullName,
+    COUNT(Orders.Id) AS TotalOrders
+FROM Customers
+INNER JOIN Orders
+    ON Customers.Id = Orders.CustomerId
+GROUP BY Customers.Id, Customers.FullName
+HAVING COUNT(Orders.Id) > 1;
+
 START TRANSACTION;
 
 -- 14. Add a new product.
@@ -51,3 +140,13 @@ SELECT *
 FROM Products
 ORDER BY Price DESC, Id ASC
 LIMIT 3;
+
+-- 22. Find the average order value.
+SELECT AVG(TotalAmount) AS AverageOrderValue
+FROM Orders;
+
+-- 23. Find the total revenue generated from paid orders.
+SELECT
+    COALESCE(SUM(TotalAmount), 0) AS TotalRevenue
+FROM Orders
+WHERE Status = 'Paid';
