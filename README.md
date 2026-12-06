@@ -62,3 +62,7 @@ CartItems and OrderItems connect carts and orders to products. UnitPrice in Orde
 - Deleting a cart cascades to its cart items. Other foreign keys restrict deletion of referenced rows.
 
 Stock validation, active-cart selection and checkout transactions will be implemented in later phases. This phase does not insert sample data.
+
+## Sample data and basic queries
+
+On a fresh schema, run `02_insert_data.sql` once to load 5 customers, 10 products, 5 carts, 10 cart items, 4 orders, and 8 order items. Then open and run `03_required_queries.sql`. Run the write examples (14 through 18) together with their surrounding transaction and rollback. MySQL may still advance an auto-increment counter during a rolled-back insert.
