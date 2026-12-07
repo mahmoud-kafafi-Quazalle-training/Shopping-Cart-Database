@@ -1,6 +1,6 @@
 # Shopping Cart Database
 
-SQL training task for Quazelle. Phase 1 covers database design, relationships, and constraints.
+SQL training task for Quazelle covering database design, sample data, 23 queries, and transactional cart operations.
 
 ## Setup
 
@@ -61,7 +61,7 @@ CartItems and OrderItems connect carts and orders to products. UnitPrice in Orde
 - Timestamps and initial statuses have defaults.
 - Deleting a cart cascades to its cart items. Other foreign keys restrict deletion of referenced rows.
 
-Stock validation, active-cart selection and checkout transactions will be implemented in later phases. This phase does not insert sample data.
+A unique functional index on Carts allows one active cart per customer. It indexes the customer ID for active carts and NULL for other carts, so a customer can keep multiple completed or abandoned carts.
 
 ## Sample data and basic queries
 
@@ -70,3 +70,39 @@ On a fresh schema, run `02_insert_data.sql` once to load 5 customers, 10 product
 ## Joins and aggregations
 
 Cart counts sum quantities, and cart totals use current product prices. Empty carts count as zero. Customer spending, purchase frequency, and revenue use paid orders. Spending shows zero for customers without paid orders. Order counts and average order value include every order status.
+
+## Business logic
+
+Run `04_business_logic.sql` after creating the tables. For an existing Phase 4 database, check for customers with multiple active carts and resolve any conflicts before adding the new index. Apply this statement once in ShoppingCartDB to upgrade the existing schema.
+
+```sql
+ALTER TABLE Carts
+    ADD UNIQUE KEY OneActiveCartPerCustomer
+    ((CASE WHEN Status = 'Active' THEN CustomerId END));
+```
+
+Use these calls in a test database to try the procedures. Replace the IDs with those in your schema.
+
+```sql
+CALL AddToCart(1, 3, 2);    -- Customer, product, quantity
+CALL RemoveFromCart(1, 3);   -- Customer, product
+CALL Checkout(1, 1);         -- Customer, cart
+```
+
+- `AddToCart` creates an active cart when needed and increases the existing line quantity if the product is already in the cart. It checks the combined quantity against stock. Stock is deducted at checkout.
+- `RemoveFromCart` removes a line from the customer's active cart. It raises an error if the product or line is missing.
+- `Checkout` verifies cart ownership and status, checks stock under row locks, creates a Pending order, stores the current prices in the order lines, deducts stock, and marks the cart Completed.
+
+Call each procedure outside an existing transaction. Each call starts its own transaction. The customer and cart locks serialize operations for that customer, and checkout locks each product before checking and updating its stock, in product ID order. Successful calls commit. SQL exceptions roll back the transaction and return the error to the caller.
+
+### What happens if checkout fails halfway?
+
+The exception handler rolls back the order, order items, stock deductions, and cart status changes made by the attempt. It sends the error back to the caller.
+
+### What happens if a customer tries to checkout an empty cart?
+
+Checkout raises the Cart is empty error before creating an order and rolls back the transaction.
+
+### Why do we store UnitPrice in OrderItems?
+
+It records the product price at checkout. If the catalog price changes later, the order line and total still reflect the price recorded at checkout.

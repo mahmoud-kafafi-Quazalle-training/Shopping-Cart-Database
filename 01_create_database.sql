@@ -27,7 +27,8 @@ CREATE TABLE Carts (
     Status VARCHAR(20) NOT NULL DEFAULT 'Active',
 
     FOREIGN KEY (CustomerId) REFERENCES Customers(Id),
-    CHECK (Status IN ('Active', 'Completed', 'Abandoned'))
+    CHECK (Status IN ('Active', 'Completed', 'Abandoned')),
+    UNIQUE KEY OneActiveCartPerCustomer ((CASE WHEN Status = 'Active' THEN CustomerId END))
 ) ENGINE=InnoDB;
 
 CREATE TABLE CartItems (
